@@ -108,6 +108,98 @@ public class EquipmentManagementFrame extends javax.swing.JFrame {
         lblPreviewGambar.setIcon(null);
         lblPreviewGambar.setText("No Image");
     }
+    
+    // Helper validasi input form alat (isUpdate = true saat menekan tombol Ubah)
+    private Equipment validasiInputAlat(boolean isUpdate) {
+        String nama = fieldNama.getText().trim();
+        String kategori = comboKategori.getSelectedItem().toString();
+        String hargaStr = fieldHarga.getText().trim();
+        String totalStr = fieldTotalStok.getText().trim();
+        String tersediaStr = fieldStokTersedia.getText().trim();
+
+        // 1. Validasi Nama Alat
+        if (nama.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nama alat wajib diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldNama.requestFocus();
+            return null;
+        }
+        if (nama.length() < 3 || nama.matches("^[0-9]+$")) {
+            JOptionPane.showMessageDialog(this, "Nama alat minimal 3 karakter dan tidak boleh hanya berisi angka!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldNama.requestFocus();
+            return null;
+        }
+
+        // Cek duplikasi nama alat di daftar yang sudah ada
+        if (equipmentList != null) {
+            for (Equipment existing : equipmentList) {
+                if (existing.getName().equalsIgnoreCase(nama)) {
+                    if (!isUpdate || existing.getId() != selectedEquipmentId) {
+                        JOptionPane.showMessageDialog(this, "Nama alat \"" + nama + "\" sudah terdaftar!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                        fieldNama.requestFocus();
+                        return null;
+                    }
+                }
+            }
+        }
+
+        // 2. Validasi Harga Sewa per Hari
+        double harga;
+        if (hargaStr.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Harga sewa wajib diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldHarga.requestFocus();
+            return null;
+        }
+        try {
+            harga = Double.parseDouble(hargaStr);
+            if (harga < 1000) {
+                JOptionPane.showMessageDialog(this, "Harga sewa minimal Rp 1.000 per hari!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                fieldHarga.requestFocus();
+                return null;
+            }
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Harga sewa harus berupa angka valid (tanpa titik/huruf)!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldHarga.requestFocus();
+            return null;
+        }
+
+        // 3. Validasi Total Stok
+        int totalStok;
+        if (totalStr.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Total stok wajib diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldTotalStok.requestFocus();
+            return null;
+        }
+        try {
+            totalStok = Integer.parseInt(totalStr);
+            if (totalStok <= 0) {
+                JOptionPane.showMessageDialog(this, "Total stok minimal 1 unit!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                fieldTotalStok.requestFocus();
+                return null;
+            }
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Total stok harus berupa bilangan bulat!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldTotalStok.requestFocus();
+            return null;
+        }
+
+        // 4. Validasi Stok Tersedia
+        int stokTersedia;
+        try {
+            stokTersedia = tersediaStr.isEmpty() ? totalStok : Integer.parseInt(tersediaStr);
+            if (stokTersedia < 0 || stokTersedia > totalStok) {
+                JOptionPane.showMessageDialog(this, "Stok tersedia harus antara 0 sampai " + totalStok + "!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                fieldStokTersedia.requestFocus();
+                return null;
+            }
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Stok tersedia harus berupa bilangan bulat!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldStokTersedia.requestFocus();
+            return null;
+        }
+
+        int id = isUpdate ? selectedEquipmentId : 0;
+        return new Equipment(id, nama, kategori, harga, totalStok, stokTersedia, currentImagePath);
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -396,37 +488,15 @@ public class EquipmentManagementFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_comboKategoriPropertyChange
 
     private void btnTambahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahActionPerformed
-        String nama = fieldNama.getText().trim();
-        String kategori = comboKategori.getSelectedItem().toString();
-        String hargaStr = fieldHarga.getText().trim();
-        String totalStr = fieldTotalStok.getText().trim();
+        Equipment eq = validasiInputAlat(false);
+        if (eq == null) return;
 
-        if (nama.isEmpty() || hargaStr.isEmpty() || totalStr.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Nama, Harga, dan Total Stok wajib diisi!");
-            return;
-        }
-        try {
-            double harga = Double.parseDouble(hargaStr);
-            int totalStok = Integer.parseInt(totalStr);
-            int stokTersedia = fieldStokTersedia.getText().trim().isEmpty()
-                    ? totalStok
-                    : Integer.parseInt(fieldStokTersedia.getText().trim());
-
-            if (harga < 0 || totalStok < 0 || stokTersedia < 0 || stokTersedia > totalStok) {
-                JOptionPane.showMessageDialog(this, "Periksa kembali nilai harga dan stok (stok tersedia tidak boleh melebihi total stok)!");
-                return;
-            }
-
-            Equipment eq = new Equipment(0, nama, kategori, harga, totalStok, stokTersedia, currentImagePath);
-            if (equipmentRepo.addEquipment(eq)) {
-                JOptionPane.showMessageDialog(this, "Alat berhasil ditambahkan!");
-                loadDataAlat();
-                resetForm();
-            } else {
-                JOptionPane.showMessageDialog(this, "Gagal menambah alat.", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Harga dan Stok harus berupa angka!");
+        if (equipmentRepo.addEquipment(eq)) {
+            JOptionPane.showMessageDialog(this, "Alat berhasil ditambahkan!");
+            loadDataAlat();
+            resetForm();
+        } else {
+            JOptionPane.showMessageDialog(this, "Gagal menambah alat.", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_btnTambahActionPerformed
 
@@ -448,32 +518,19 @@ public class EquipmentManagementFrame extends javax.swing.JFrame {
 
     private void btnUbahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUbahActionPerformed
         if (selectedEquipmentId == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih alat dari tabel yang ingin diubah terlebih dahulu!");
+            JOptionPane.showMessageDialog(this, "Pilih alat dari tabel yang ingin diubah terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        try {
-            String nama = fieldNama.getText().trim();
-            String kategori = comboKategori.getSelectedItem().toString();
-            double harga = Double.parseDouble(fieldHarga.getText().trim());
-            int totalStok = Integer.parseInt(fieldTotalStok.getText().trim());
-            int stokTersedia = Integer.parseInt(fieldStokTersedia.getText().trim());
+        Equipment eq = validasiInputAlat(true);
+        if (eq == null) return;
 
-            if (nama.isEmpty() || harga < 0 || totalStok < 0 || stokTersedia < 0 || stokTersedia > totalStok) {
-                JOptionPane.showMessageDialog(this, "Input tidak valid! Pastikan stok tersedia <= total stok.");
-                return;
-            }
-
-            Equipment eq = new Equipment(selectedEquipmentId, nama, kategori, harga, totalStok, stokTersedia, currentImagePath);
-            if (equipmentRepo.updateEquipment(eq)) {
-                JOptionPane.showMessageDialog(this, "Data alat berhasil diperbarui!");
-                loadDataAlat();
-                resetForm();
-            } else {
-                JOptionPane.showMessageDialog(this, "Gagal mengubah data alat.", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Harga dan Stok harus berupa angka!");
+        if (equipmentRepo.updateEquipment(eq)) {
+            JOptionPane.showMessageDialog(this, "Data alat berhasil diperbarui!");
+            loadDataAlat();
+            resetForm();
+        } else {
+            JOptionPane.showMessageDialog(this, "Gagal mengubah data alat.", "Error", JOptionPane.ERROR_MESSAGE);
         }
     }//GEN-LAST:event_btnUbahActionPerformed
 

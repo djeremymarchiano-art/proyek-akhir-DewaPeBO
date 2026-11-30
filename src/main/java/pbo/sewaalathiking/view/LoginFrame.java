@@ -151,44 +151,52 @@ public class LoginFrame extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginActionPerformed
-        String email = fieldEmail.getText().trim();
+        String email = fieldEmail.getText().trim().toLowerCase();
         String password = new String(fieldPassword.getPassword());
 
-        // 1. Validasi Input Kosong
-        if (email.isEmpty() || password.isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                "Email dan Password tidak boleh kosong!",
-                "Peringatan",
-                JOptionPane.WARNING_MESSAGE);
+        // 1. Cek kolom kosong
+        if (email.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Email wajib diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldEmail.requestFocus();
             return;
         }
-        
+        if (password.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Password wajib diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldPassword.requestFocus();
+            return;
+        }
+
+        // 2. Cek format wajib @gmail.com
+        if (!email.matches("^[\\w.+-]+@gmail\\.com$")) {
+            JOptionPane.showMessageDialog(this, "Email harus menggunakan format @gmail.com!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldEmail.requestFocus();
+            return;
+        }
+
+        // 3. Cek panjang password minimal 8 karakter
+        if (password.length() < 8) {
+            JOptionPane.showMessageDialog(this, "Password minimal 8 karakter!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldPassword.requestFocus();
+            return;
+        }
+
+        // 4. Proses autentikasi ke database
         User user = userRepo.login(email, password);
-
-        // 3. Evaluasi Hasil Login
         if (user != null) {
-            JOptionPane.showMessageDialog(this,
-                "Login Berhasil! Selamat datang, " + user.getName() + " (" + user.getRole() + ")",
-                "Sukses",
-                JOptionPane.INFORMATION_MESSAGE);
-
-            // Redirect berdasarkan Role
+            JOptionPane.showMessageDialog(this, "Login Berhasil! Selamat datang, " + user.getName());
             if ("ADMIN".equalsIgnoreCase(user.getRole())) {
                 new AdminDashboardFrame(user).setVisible(true);
-            } else if ("CUSTOMER".equalsIgnoreCase(user.getRole())) {
-               new CustomerMainFrame(user).setVisible(true);
-            }
-
-            // Tutup halaman Login setelah berhasil masuk
-            this.dispose();
             } else {
-            JOptionPane.showMessageDialog(this,
-                "Email atau Password salah!",
-                "Login Gagal",
-                JOptionPane.ERROR_MESSAGE);
+                new CustomerMainFrame(user).setVisible(true);
+            }
+            this.dispose();
+        } else {
+            JOptionPane.showMessageDialog(this, "Email atau password salah!", "Login Gagal", JOptionPane.ERROR_MESSAGE);
             fieldPassword.setText("");
             fieldPassword.requestFocus();
         }
+        
+        
     }//GEN-LAST:event_btnLoginActionPerformed
 
     private void fieldPasswordActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_fieldPasswordActionPerformed

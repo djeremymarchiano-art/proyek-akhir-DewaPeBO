@@ -54,6 +54,7 @@ public class RegisterFrame extends javax.swing.JFrame {
         jPanel1 = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
         jLabel9 = new javax.swing.JLabel();
+        jLabel10 = new javax.swing.JLabel();
 
         jLabel2.setText("jLabel2");
 
@@ -129,6 +130,9 @@ public class RegisterFrame extends javax.swing.JFrame {
                 .addContainerGap(11, Short.MAX_VALUE))
         );
 
+        jLabel10.setFont(new java.awt.Font("Segoe UI", 2, 10)); // NOI18N
+        jLabel10.setText("password minimal 8 karakter!");
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -157,7 +161,8 @@ public class RegisterFrame extends javax.swing.JFrame {
                             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                                 .addComponent(fieldPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addComponent(fieldEmail, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addComponent(fieldConfirm, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                .addComponent(fieldConfirm, javax.swing.GroupLayout.PREFERRED_SIZE, 244, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(jLabel10))
                             .addComponent(btnBack))))
                 .addGap(24, 24, 24))
         );
@@ -177,7 +182,9 @@ public class RegisterFrame extends javax.swing.JFrame {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel5)
                     .addComponent(fieldEmail, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(30, 30, 30)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jLabel10)
+                .addGap(8, 8, 8)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel6)
                     .addComponent(fieldPassword, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
@@ -197,53 +204,83 @@ public class RegisterFrame extends javax.swing.JFrame {
 
     private void btnRegisterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegisterActionPerformed
         String name = fieldName.getText().trim();
-    String phone = fieldPhone.getText().trim();
-    String email = fieldEmail.getText().trim();
-    String password = new String(fieldPassword.getPassword());
-    String confirm = new String(fieldConfirm.getPassword());
+        String phone = fieldPhone.getText().trim();
+        String email = fieldEmail.getText().trim().toLowerCase();
+        String password = new String(fieldPassword.getPassword());
+        String confirm = new String(fieldConfirm.getPassword());
 
-    // Validasi
-    if (name.isEmpty() || phone.isEmpty() || email.isEmpty()
-            || password.isEmpty() || confirm.isEmpty()) {
-        warn("Semua field wajib diisi!");
-        return;
-    }
-    if (!email.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) {
-        warn("Format email tidak valid!");
-        return;
-    }
-    if (!phone.matches("^[0-9+]{8,15}$")) {
-        warn("No. Telepon harus 8-15 digit angka!");
-        return;
-    }
-    if (password.length() < 6) {
-        warn("Password minimal 6 karakter!");
-        return;
-    }
-    if (!password.equals(confirm)) {
-        warn("Konfirmasi password tidak cocok!");
-        fieldConfirm.setText("");
-        fieldConfirm.requestFocus();
-        return;
-    }
-    if (userRepo.emailExists(email)) {
-        warn("Email sudah terdaftar!");
-        return;
-    }
+        // 1. Validasi Nama
+        if (name.isEmpty()) {
+            warn("Nama lengkap wajib diisi!");
+            fieldName.requestFocus();
+            return;
+        }
+        if (!name.matches("^[a-zA-Z\\s']{2,100}$")) {
+            warn("Nama hanya boleh berisi huruf dan spasi (minimal 2 karakter)!");
+            fieldName.requestFocus();
+            return;
+        }
 
-    // Pendaftaran publik selalu sebagai CUSTOMER
-    User user = new User(0, "CUSTOMER", name, phone, email, password);
+        // 2. Validasi No. Telepon (Format Indonesia: 08... atau +628...)
+        if (phone.isEmpty()) {
+            warn("No. Telepon wajib diisi!");
+            fieldPhone.requestFocus();
+            return;
+        }
+        if (!phone.matches("^(\\+62|0)8[1-9][0-9]{7,11}$")) {
+            warn("Format No. Telepon tidak valid! Gunakan awalan 08 atau +62 (10-14 digit).");
+            fieldPhone.requestFocus();
+            return;
+        }
 
-    if (userRepo.register(user)) {
-        JOptionPane.showMessageDialog(this,
-            "Registrasi berhasil! Silakan login.",
-            "Sukses", JOptionPane.INFORMATION_MESSAGE);
-        backToLogin();
-    } else {
-        JOptionPane.showMessageDialog(this,
-            "Registrasi gagal. Periksa koneksi database.",
-            "Error", JOptionPane.ERROR_MESSAGE);
-    }
+        if (email.isEmpty()) {
+            warn("Email wajib diisi!");
+            fieldEmail.requestFocus();
+            return;
+        }
+        if (!email.matches("^[\\w.+-]+@gmail\\.com$")) {
+            warn("Email harus menggunakan format @gmail.com! Contoh: nama@gmail.com");
+            fieldEmail.requestFocus();
+            return;
+        }
+
+        // 4. Validasi Password & Konfirmasi (Minimal 8 karakter)
+        if (password.isEmpty()) {
+            warn("Password wajib diisi!");
+            fieldPassword.requestFocus();
+            return;
+        }
+        if (password.length() < 8 || password.contains(" ")) {
+            warn("Password minimal 8 karakter dan tidak boleh mengandung spasi!");
+            fieldPassword.requestFocus();
+            return;
+        }
+        if (!password.equals(confirm)) {
+            warn("Konfirmasi password tidak cocok!");
+            fieldConfirm.setText("");
+            fieldConfirm.requestFocus();
+            return;
+        }
+
+        // 5. Cek duplikasi email di database
+        if (userRepo.emailExists(email)) {
+            warn("Email sudah terdaftar! Silakan gunakan email lain atau login.");
+            fieldEmail.requestFocus();
+            return;
+        }
+
+        // 6. Simpan ke database
+        User user = new User(0, "CUSTOMER", name, phone, email, password);
+        if (userRepo.register(user)) {
+            JOptionPane.showMessageDialog(this,
+                "Registrasi berhasil! Silakan login menggunakan akun Anda.",
+                "Sukses", JOptionPane.INFORMATION_MESSAGE);
+            backToLogin();
+        } else {
+            JOptionPane.showMessageDialog(this,
+                "Registrasi gagal. Periksa koneksi database.",
+                "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }//GEN-LAST:event_btnRegisterActionPerformed
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
@@ -300,6 +337,7 @@ public class RegisterFrame extends javax.swing.JFrame {
     private javax.swing.JPasswordField fieldPassword;
     private javax.swing.JTextField fieldPhone;
     private javax.swing.JLabel jLabel1;
+    private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;

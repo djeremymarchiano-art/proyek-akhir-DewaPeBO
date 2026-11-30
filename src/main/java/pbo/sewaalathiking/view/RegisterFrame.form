@@ -65,6 +65,7 @@
                               <Component id="fieldPassword" alignment="0" min="-2" pref="244" max="-2" attributes="0"/>
                               <Component id="fieldEmail" min="-2" pref="244" max="-2" attributes="0"/>
                               <Component id="fieldConfirm" alignment="0" min="-2" pref="244" max="-2" attributes="0"/>
+                              <Component id="jLabel10" alignment="0" min="-2" max="-2" attributes="0"/>
                           </Group>
                           <Component id="btnBack" alignment="1" min="-2" max="-2" attributes="0"/>
                       </Group>
@@ -93,7 +94,9 @@
                   <Component id="jLabel5" alignment="3" min="-2" max="-2" attributes="0"/>
                   <Component id="fieldEmail" alignment="3" min="-2" max="-2" attributes="0"/>
               </Group>
-              <EmptySpace min="-2" pref="30" max="-2" attributes="0"/>
+              <EmptySpace max="-2" attributes="0"/>
+              <Component id="jLabel10" min="-2" max="-2" attributes="0"/>
+              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
               <Group type="103" groupAlignment="3" attributes="0">
                   <Component id="jLabel6" alignment="3" min="-2" max="-2" attributes="0"/>
                   <Component id="fieldPassword" alignment="3" min="-2" max="-2" attributes="0"/>
@@ -287,5 +290,13 @@
         </Component>
       </SubComponents>
     </Container>
+    <Component class="javax.swing.JLabel" name="jLabel10">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="10" style="2"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="password minimal 8 karakter!"/>
+      </Properties>
+    </Component>
   </SubComponents>
 </Form>

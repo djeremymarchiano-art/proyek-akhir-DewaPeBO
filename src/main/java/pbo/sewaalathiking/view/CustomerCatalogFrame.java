@@ -430,45 +430,67 @@ public class CustomerCatalogFrame extends javax.swing.JFrame {
     private void btnTambahKeranjangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahKeranjangActionPerformed
         int selectedRow = tabelAlat.getSelectedRow();
         if (selectedRow == -1) {
-            JOptionPane.showMessageDialog(this, "Pilih alat dari tabel katalog terlebih dahulu!");
+            JOptionPane.showMessageDialog(this, "Pilih alat dari tabel katalog terlebih dahulu!", "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        try {
-            int idAlat = Integer.parseInt(tabelAlat.getValueAt(selectedRow, 0).toString());
-            String namaAlat = tabelAlat.getValueAt(selectedRow, 1).toString();
-            double hargaPerHari = Double.parseDouble(tabelAlat.getValueAt(selectedRow, 3).toString());
-            int stokTersedia = Integer.parseInt(tabelAlat.getValueAt(selectedRow, 4).toString());
-            int qty = Integer.parseInt(fieldQty.getText().trim());
+        String qtyStr = fieldQty.getText().trim();
+        if (qtyStr.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Masukkan jumlah unit yang ingin disewa!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldQty.requestFocus();
+            return;
+        }
 
-            if (qty <= 0 || qty > stokTersedia) {
-                JOptionPane.showMessageDialog(this, "Jumlah sewa tidak valid atau melebihi stok tersedia (" + stokTersedia + ")!");
+        int qty;
+        try {
+            qty = Integer.parseInt(qtyStr);
+            if (qty <= 0) {
+                JOptionPane.showMessageDialog(this, "Jumlah sewa minimal 1 unit!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                fieldQty.requestFocus();
                 return;
             }
-            for (Object[] item : cartList) {
-                int existingId = Integer.parseInt(item[0].toString());
-                if (existingId == idAlat) {
-                    int newQty = Integer.parseInt(item[3].toString()) + qty;
-                    if (newQty > stokTersedia) {
-                        JOptionPane.showMessageDialog(this, "Total kuantitas di keranjang melebihi stok tersedia!");
-                        return;
-                    }
-                    item[3] = newQty;
-                    item[4] = hargaPerHari * newQty;
-                    fieldQty.setText("");
-                    JOptionPane.showMessageDialog(this, "Jumlah \"" + namaAlat + "\" di keranjang diperbarui menjadi " + newQty + ".");
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Jumlah sewa harus berupa angka bulat!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldQty.setText("");
+            fieldQty.requestFocus();
+            return;
+        }
+
+        int idAlat = Integer.parseInt(tabelAlat.getValueAt(selectedRow, 0).toString());
+        String namaAlat = tabelAlat.getValueAt(selectedRow, 1).toString();
+        double hargaPerHari = Double.parseDouble(tabelAlat.getValueAt(selectedRow, 3).toString());
+        int stokTersedia = Integer.parseInt(tabelAlat.getValueAt(selectedRow, 4).toString());
+
+        if (qty > stokTersedia) {
+            JOptionPane.showMessageDialog(this, "Stok tidak mencukupi! Maksimal tersedia: " + stokTersedia + " unit.", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldQty.requestFocus();
+            return;
+        }
+
+        for (Object[] item : cartList) {
+            int existingId = Integer.parseInt(item[0].toString());
+            if (existingId == idAlat) {
+                int currentInCart = Integer.parseInt(item[3].toString());
+                int newQty = currentInCart + qty;
+                if (newQty > stokTersedia) {
+                    JOptionPane.showMessageDialog(this,
+                        "Sudah ada " + currentInCart + " unit di keranjang. Total melebihi stok tersedia (" + stokTersedia + " unit)!",
+                        "Peringatan", JOptionPane.WARNING_MESSAGE);
+                    fieldQty.requestFocus();
                     return;
                 }
+                item[3] = newQty;
+                item[4] = hargaPerHari * newQty;
+                fieldQty.setText("");
+                JOptionPane.showMessageDialog(this, "Jumlah \"" + namaAlat + "\" di keranjang diperbarui menjadi " + newQty + " unit.");
+                return;
             }
-
-            cartList.add(new Object[]{idAlat, namaAlat, hargaPerHari, qty, hargaPerHari * qty});
-            updateCartButtonLabel();
-            fieldQty.setText("");
-            JOptionPane.showMessageDialog(this, "\"" + namaAlat + "\" ditambahkan ke keranjang!");
-
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Masukkan jumlah sewa dengan angka yang valid!");
         }
+
+        cartList.add(new Object[]{idAlat, namaAlat, hargaPerHari, qty, hargaPerHari * qty});
+        updateCartButtonLabel();
+        fieldQty.setText("");
+        JOptionPane.showMessageDialog(this, "\"" + namaAlat + "\" (" + qty + " unit) ditambahkan ke keranjang!");
     }//GEN-LAST:event_btnTambahKeranjangActionPerformed
 
     private void btnKembaliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKembaliActionPerformed

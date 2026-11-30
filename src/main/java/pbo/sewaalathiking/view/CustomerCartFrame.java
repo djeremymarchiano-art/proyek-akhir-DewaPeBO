@@ -281,19 +281,40 @@ public class CustomerCartFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_btnHapusItemActionPerformed
 
     private void btnAjukanSewaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAjukanSewaActionPerformed
-        if (cartList.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Keranjang sewa masih kosong!");
+       if (cartList.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Keranjang sewa masih kosong!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String durasiStr = fieldDurasi.getText().trim();
+        if (durasiStr.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Durasi lama sewa (hari) wajib diisi!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldDurasi.requestFocus();
             return;
         }
 
         int durasiHari;
         try {
-            durasiHari = Integer.parseInt(fieldDurasi.getText().trim());
-            if (durasiHari <= 0) throw new NumberFormatException();
+            durasiHari = Integer.parseInt(durasiStr);
+            if (durasiHari < 1 || durasiHari > 30) {
+                JOptionPane.showMessageDialog(this, "Durasi sewa harus antara 1 sampai 30 hari!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+                fieldDurasi.requestFocus();
+                return;
+            }
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Masukkan durasi sewa (minimal 1 hari)!");
+            JOptionPane.showMessageDialog(this, "Durasi sewa harus berupa angka bulat (jumlah hari)!", "Peringatan", JOptionPane.WARNING_MESSAGE);
+            fieldDurasi.setText("");
+            fieldDurasi.requestFocus();
             return;
         }
+
+        int confirm = JOptionPane.showConfirmDialog(this,
+            "Konfirmasi penyewaan untuk " + durasiHari + " hari?\n" +
+            "Total Pembayaran: " + lblTotalBayar.getText(),
+            "Konfirmasi Sewa", JOptionPane.YES_NO_OPTION);
+
+        if (confirm != JOptionPane.YES_OPTION) return;
+
         List<RentalDetail> details = new ArrayList<>();
         for (Object[] item : cartList) {
             RentalDetail rd = new RentalDetail();
