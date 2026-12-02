@@ -18,14 +18,14 @@ import java.time.Duration;
  * @author ASUS
  */
 public class RentalRepository {
-    public static final double PENALTY_PER_HOUR = 5000.0;
-
+    public static final double PENALTY_PER_DAY = 25000.0;
+    
     public static double calculatePenalty(LocalDateTime expectedReturn, LocalDateTime checkTime) {
         if (checkTime.isAfter(expectedReturn)) {
             long lateMinutes = Duration.between(expectedReturn, checkTime).toMinutes();
             if (lateMinutes > 0) {
-                long lateHours = (lateMinutes + 59) / 60; // Pembulatan ke atas per jam
-                return lateHours * PENALTY_PER_HOUR;
+                long lateDays = (lateMinutes + 1439) / 1440;
+                return lateDays * PENALTY_PER_DAY;
             }
         }
         return 0.0;
@@ -151,7 +151,7 @@ public class RentalRepository {
                     for (int i = 0; i < jadwalNotif.length; i++) {
                         // Notifikasi untuk Penyewa
                         String msgCustomer = "[" + labelWaktu[i] + "] Pengingat Pengembalian Transaksi #" + transactionId +
-                                             ": Harap kembalikan alat sebelum " + batasWaktuStr + " agar terhindar dari denda per jam.";
+                                             ": Harap kembalikan alat sebelum " + batasWaktuStr + " agar terhindar dari denda keterlambatan per hari.";
                         notifStmt.setInt(1, userId);
                         notifStmt.setString(2, msgCustomer);
                         notifStmt.setTimestamp(3, Timestamp.valueOf(jadwalNotif[i]));
